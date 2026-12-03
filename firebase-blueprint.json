@@ -1,0 +1,310 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Academic and professional identity profile used across transcript headers and resume headers.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the owner."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full display name shown on transcript and resume."
+        },
+        "headline": {
+          "type": "string",
+          "description": "Professional headline or academic focus."
+        },
+        "email": {
+          "type": "string",
+          "description": "Contact email address."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number."
+        },
+        "location": {
+          "type": "string",
+          "description": "City and state/country."
+        },
+        "website": {
+          "type": "string",
+          "description": "Portfolio, GitHub, or LinkedIn URL."
+        },
+        "institution": {
+          "type": "string",
+          "description": "Academic institution name."
+        },
+        "degreeProgram": {
+          "type": "string",
+          "description": "Degree and major program."
+        },
+        "graduationYear": {
+          "type": "string",
+          "description": "Expected or conferred graduation date."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Optional student identifier for academic transcript header."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Executive summary paragraph for resume."
+        },
+        "skills": {
+          "type": "array",
+          "description": "Bounded list of up to 30 technical or domain skills."
+        },
+        "gpaScale": {
+          "type": "string",
+          "enum": ["4.0", "4.3"],
+          "description": "Transcript GPA grading scale."
+        },
+        "resumeTemplate": {
+          "type": "string",
+          "enum": ["CLASSIC", "MODERN", "EXECUTIVE"],
+          "description": "Selected visual template for resume preview and PDF export."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "gpaScale",
+        "resumeTemplate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TranscriptEntry": {
+      "title": "TranscriptEntry",
+      "description": "A single course entry on the user's academic transcript ledger.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "termName": {
+          "type": "string",
+          "description": "Academic term label, e.g. Fall 2025."
+        },
+        "termOrder": {
+          "type": "integer",
+          "description": "Chronological sort integer, e.g. 202503."
+        },
+        "courseCode": {
+          "type": "string",
+          "description": "Department and course number, e.g. CS 162."
+        },
+        "courseTitle": {
+          "type": "string",
+          "description": "Official course title."
+        },
+        "credits": {
+          "type": "number",
+          "description": "Course credit hours/units (0.0 to 24.0)."
+        },
+        "grade": {
+          "type": "string",
+          "description": "Letter or pass/fail grade."
+        },
+        "gradePoints": {
+          "type": "number",
+          "description": "Numeric grade point value (0.0 to 4.3)."
+        },
+        "countsForGpa": {
+          "type": "boolean",
+          "description": "Whether this course is factored into GPA calculation."
+        },
+        "category": {
+          "type": "string",
+          "description": "Course classification such as Major Core or Elective."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional honors or instructor notation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "userId",
+        "termName",
+        "termOrder",
+        "courseCode",
+        "courseTitle",
+        "credits",
+        "grade",
+        "gradePoints",
+        "countsForGpa",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ResumeEntry": {
+      "title": "ResumeEntry",
+      "description": "A structured experience, project, education, certification, or honor item on the user's resume.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "sectionType": {
+          "type": "string",
+          "enum": ["EXPERIENCE", "PROJECT", "EDUCATION", "CERTIFICATION", "HONOR"],
+          "description": "Resume section category."
+        },
+        "title": {
+          "type": "string",
+          "description": "Role, degree, project name, or award title."
+        },
+        "organization": {
+          "type": "string",
+          "description": "Company, university, or issuing organization."
+        },
+        "location": {
+          "type": "string",
+          "description": "Location or remote indicator."
+        },
+        "dateRange": {
+          "type": "string",
+          "description": "Start and end timeframe."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display ordering index."
+        },
+        "bullets": {
+          "type": "array",
+          "description": "Up to 12 accomplishment bullet points."
+        },
+        "includedInResume": {
+          "type": "boolean",
+          "description": "Whether this item is included in active resume preview/export."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "userId",
+        "sectionType",
+        "title",
+        "sortOrder",
+        "bullets",
+        "includedInResume",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobPlan": {
+      "title": "JobPlan",
+      "description": "Target job application roadmap with milestones, checklist progress, and tailored strategy notes.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "targetRole": {
+          "type": "string",
+          "description": "Target job title or role."
+        },
+        "targetCompany": {
+          "type": "string",
+          "description": "Target company or employer type."
+        },
+        "industry": {
+          "type": "string",
+          "description": "Target industry sector."
+        },
+        "targetTimeline": {
+          "type": "string",
+          "description": "Target application or interview timeline."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["EXPLORING", "PREPARING", "APPLIED", "INTERVIEWING", "OFFER"],
+          "description": "Current job search stage."
+        },
+        "strategyNotes": {
+          "type": "string",
+          "description": "Tailored strategy, positioning, and prep notes."
+        },
+        "actionSteps": {
+          "type": "array",
+          "description": "Up to 20 concrete action plan steps."
+        },
+        "completedSteps": {
+          "type": "array",
+          "description": "Subset of actionSteps marked completed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "userId",
+        "targetRole",
+        "status",
+        "actionSteps",
+        "completedSteps",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and document header/template preferences."
+    },
+    "/users/{userId}/transcriptEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/TranscriptEntry" },
+      "description": "Academic transcript course entries belonging to the user."
+    },
+    "/users/{userId}/resumeEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/ResumeEntry" },
+      "description": "Resume experience, project, education, certification, and honor items belonging to the user."
+    },
+    "/users/{userId}/jobPlans/{planId}": {
+      "schema": { "$ref": "#/entities/JobPlan" },
+      "description": "Job landing action plans and milestones belonging to the user."
+    }
+  }
+}

@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">FolioPress</string>
+    <string name="tagline">Academic Transcript, Resume &amp; Career Studio</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_in_subtitle">Build official transcripts, tailored resumes, mock interviews, and job action plans synced in the cloud.</string>
+    <string name="nav_overview">Overview</string>
+    <string name="nav_transcript">Transcript</string>
+    <string name="nav_resume">Resume</string>
+    <string name="nav_career">Career Coach</string>
+    <string name="nav_preview">Export</string>
+    <string name="export_pdf">Export PDF</string>
+    <string name="sign_out">Sign out</string>
+</resources>

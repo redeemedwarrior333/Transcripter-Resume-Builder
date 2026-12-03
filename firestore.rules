@@ -1,0 +1,240 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- DOMAIN VALIDATORS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             (!('headline' in data) || (data.headline is string && data.headline.size() <= 140)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+             (!('location' in data) || (data.location is string && data.location.size() <= 100)) &&
+             (!('website' in data) || (data.website is string && data.website.size() <= 200)) &&
+             (!('institution' in data) || (data.institution is string && data.institution.size() <= 120)) &&
+             (!('degreeProgram' in data) || (data.degreeProgram is string && data.degreeProgram.size() <= 120)) &&
+             (!('graduationYear' in data) || (data.graduationYear is string && data.graduationYear.size() <= 20)) &&
+             (!('studentId' in data) || (data.studentId is string && data.studentId.size() <= 40)) &&
+             (!('summary' in data) || (data.summary is string && data.summary.size() <= 1200)) &&
+             (!('skills' in data) || (
+               data.skills is list && data.skills.size() <= 30 &&
+               (data.skills.size() == 0 || (data.skills[0] is string && data.skills[0].size() <= 50))
+             )) &&
+             data.gpaScale in ['4.0', '4.3'] &&
+             data.resumeTemplate in ['CLASSIC', 'MODERN', 'EXECUTIVE'];
+    }
+
+    function isValidTranscriptEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.termName is string && data.termName.size() >= 1 && data.termName.size() <= 60 &&
+             data.termOrder is int && data.termOrder >= 0 && data.termOrder <= 999999 &&
+             data.courseCode is string && data.courseCode.size() >= 1 && data.courseCode.size() <= 24 &&
+             data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 120 &&
+             (data.credits is float || data.credits is int) && data.credits >= 0.0 && data.credits <= 24.0 &&
+             data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 8 &&
+             (data.gradePoints is float || data.gradePoints is int) && data.gradePoints >= 0.0 && data.gradePoints <= 4.3 &&
+             data.countsForGpa is bool &&
+             (!('category' in data) || (data.category is string && data.category.size() <= 40)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300));
+    }
+
+    function isValidResumeEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.sectionType in ['EXPERIENCE', 'PROJECT', 'EDUCATION', 'CERTIFICATION', 'HONOR'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             (!('organization' in data) || (data.organization is string && data.organization.size() <= 120)) &&
+             (!('location' in data) || (data.location is string && data.location.size() <= 80)) &&
+             (!('dateRange' in data) || (data.dateRange is string && data.dateRange.size() <= 60)) &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+             data.bullets is list && data.bullets.size() <= 12 &&
+             (data.bullets.size() == 0 || (data.bullets[0] is string && data.bullets[0].size() <= 300)) &&
+             data.includedInResume is bool;
+    }
+
+    function isValidJobPlan(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.targetRole is string && data.targetRole.size() >= 1 && data.targetRole.size() <= 120 &&
+             (!('targetCompany' in data) || (data.targetCompany is string && data.targetCompany.size() <= 120)) &&
+             (!('industry' in data) || (data.industry is string && data.industry.size() <= 80)) &&
+             (!('targetTimeline' in data) || (data.targetTimeline is string && data.targetTimeline.size() <= 60)) &&
+             data.status in ['EXPLORING', 'PREPARING', 'APPLIED', 'INTERVIEWING', 'OFFER'] &&
+             (!('strategyNotes' in data) || (data.strategyNotes is string && data.strategyNotes.size() <= 1500)) &&
+             data.actionSteps is list && data.actionSteps.size() <= 20 &&
+             (data.actionSteps.size() == 0 || (data.actionSteps[0] is string && data.actionSteps[0].size() <= 250)) &&
+             data.completedSteps is list && data.completedSteps.size() <= 20 &&
+             (data.completedSteps.size() == 0 || (data.completedSteps[0] is string && data.completedSteps[0].size() <= 250));
+    }
+
+    // --- USER PROFILE COLLECTION ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'gpaScale', 'resumeTemplate', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'headline', 'email', 'phone', 'location', 'website',
+                         'institution', 'degreeProgram', 'graduationYear', 'studentId',
+                         'summary', 'skills', 'gpaScale', 'resumeTemplate', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'headline', 'email', 'phone', 'location', 'website',
+                         'institution', 'degreeProgram', 'graduationYear', 'studentId',
+                         'summary', 'skills', 'gpaScale', 'resumeTemplate', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- TRANSCRIPT ENTRIES SUBCOLLECTION ---
+      match /transcriptEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'termName', 'termOrder', 'courseCode', 'courseTitle',
+                           'credits', 'grade', 'gradePoints', 'countsForGpa', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'termName', 'termOrder', 'courseCode', 'courseTitle',
+                           'credits', 'grade', 'gradePoints', 'countsForGpa', 'category', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidTranscriptEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(entryId) &&
+                         isValidTranscriptEntry(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'termName', 'termOrder', 'courseCode', 'courseTitle',
+                           'credits', 'grade', 'gradePoints', 'countsForGpa', 'category', 'notes',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+      }
+
+      // --- RESUME ENTRIES SUBCOLLECTION ---
+      match /resumeEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'sectionType', 'title', 'sortOrder', 'bullets',
+                           'includedInResume', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'sectionType', 'title', 'organization', 'location',
+                           'dateRange', 'sortOrder', 'bullets', 'includedInResume',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidResumeEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(entryId) &&
+                         isValidResumeEntry(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'sectionType', 'title', 'organization', 'location',
+                           'dateRange', 'sortOrder', 'bullets', 'includedInResume',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+      }
+
+      // --- JOB PLANS SUBCOLLECTION ---
+      match /jobPlans/{planId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(planId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(planId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'targetRole', 'status', 'actionSteps',
+                           'completedSteps', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'targetRole', 'targetCompany', 'industry',
+                           'targetTimeline', 'status', 'strategyNotes', 'actionSteps',
+                           'completedSteps', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidJobPlan(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(planId) &&
+                         isValidJobPlan(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'targetRole', 'targetCompany', 'industry',
+                           'targetTimeline', 'status', 'strategyNotes', 'actionSteps',
+                           'completedSteps', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(planId);
+      }
+    }
+  }
+}
